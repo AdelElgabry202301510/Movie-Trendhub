@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }}{% endblock %}
+
+{% block content %}
+    <!-- MOVIE DETAILS TEMPLATE -->
+    <!-- Shows full information about a movie including backdrop, poster, description, ratings, and action buttons -->
+
+    <div class="movie-details">
+        <!-- BACKDROP IMAGE SECTION -->
+        <!-- Large background image for visual impact -->
+        {% if backdrop_url %}
+        <div class="movie-backdrop" style="background-image: url('{{ backdrop_url }}');">
+            <!-- Dark overlay makes text readable over backdrop -->
+            <div class="backdrop-overlay"></div>
+        </div>
+        {% endif %}
+        
+        <!-- MOVIE HEADER SECTION -->
+        <!-- Contains poster, title, metadata, and action buttons -->
+        <div class="movie-header">
+            <!-- POSTER IMAGE (Large) -->
+            {% if movie.poster_path %}
+            <!-- Large poster image (300px width) -->
+            <img src="{{ get_poster_url(movie.poster_path, 'w300') }}" alt="{{ movie.title }}" class="movie-poster-large">
+            {% else %}
+            <!-- Placeholder if no poster -->
+            <div class="movie-poster-large placeholder">
+                <i class="fas fa-film"></i>
+            </div>
+            {% endif %}
+            
+            <!-- HEADER INFO (Right side of poster) -->
+            <!-- Contains title, rating, year, runtime, genres, and description -->
+            <div class="movie-header-info">
+                <!-- TITLE -->
+                <h1>{{ movie.title }}</h1>
+                
+                <!-- KEY METADATA -->
+                <div class="movie-meta-large">
+                    <!-- Release year -->
+                    <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                    <!-- Runtime in minutes (only if available) -->
+                    {% if movie.runtime %}
+                    <span class="runtime">{{ movie.runtime }} minutes</span>
+                    {% endif %}
+                </div>
+                
+                <!-- GENRE TAGS -->
+                <!-- Each movie has multiple genres (Action, Drama, Thriller, etc.) -->
+                {% if movie.genres %}
+                <div class="genres">
+                    {% for genre in movie.genres %}
+                    <!-- Each genre displayed as a tag -->
+                    <span class="genre-tag">{{ genre.name }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- OVERVIEW SECTION -->
+                <!-- Full plot description -->
+                <h3>Overview</h3>
+                <p class="overview">{{ movie.overview }}</p>
+                
+                <!-- TAGLINE -->
+                <!-- Short quote/phrase from movie (if available) -->
+                {% if movie.tagline %}
+                <p class="tagline"><em>"{{ movie.tagline }}"</em></p>
+                {% endif %}
+                
+                <!-- ========== ACTION BUTTONS ========== -->
+                <!-- Buttons for authenticated users to interact with the movie -->
+                <div class="movie-action-buttons">
+                    {% if current_user.is_authenticated %}
+                    <!-- ========== WATCHLIST BUTTON ========== -->
+                    <!-- Add or remove from user's watchlist -->
+                    {% if in_watchlist %}
+                    <!-- Movie is already in watchlist - show REMOVE button -->
+                    <form action="{{ url_for('main.remove_from_watchlist') }}" method="POST">
+                        <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                        <input type="hidden" name="media_type" value="{{ media_type | default('movie') }}">
+                        <button type="submit" class="btn-watchlist-action remove">
+                            <i class="fas fa-check"></i> Remove from Watchlist
+                        </button>
+                    </form>
+                    {% else %}
+                    <!-- Movie not in watchlist - show ADD button -->
+                    <form action="{{ url_for('main.add_to_watchlist') }}" method="POST">
+                        <!-- Hidden data sent to server -->
+                        <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                        <input type="hidden" name="movie_title" value="{{ movie.title }}">
+                        <input type="hidden" name="poster_path" value="{{ movie.poster_path }}">
+                        <input type="hidden" name="media_type" value="{{ media_type | default('movie') }}">
+                        <button type="submit" class="btn-watchlist-action add">
+                            <i class="fas fa-plus"></i> Add to Watchlist
+                        </button>
+                    </form>
+                    {% endif %}
+                    
+                    <!-- ========== RATING SECTION ========== -->
+                    <!-- Allows user to rate movie (1-5 stars) -->
+                    <!-- Only available for non-guest users -->
+                    {% if not current_user.is_guest %}
+                    <div class="rating-section">
+                        <h4>Rate This Movie</h4>
+                        <!-- Show existing rating if user already rated -->
+                        {% if user_rating %}
+                        <p>Your rating: 
+                            <span class="user-rating">
+                                <!-- Display filled stars for user's rating -->
+                                {% for i in range(1, 6) %}
+                                <i class="fas fa-star {% if i <= user_rating %}filled{% endif %}"></i>
+                                {% endfor %}
+                                <!-- Show numeric rating -->
+                                ({{ user_rating }}/5)
+                            </span>
+                        </p>
+                        <!-- Remove rating button if already rated -->
+                        <form action="{{ url_for('main.unrate_movie', movie_id=movie.id) }}" method="POST">
+                            <input type="hidden" name="media_type" value="{{ media_type | default('movie') }}">
+                            <button type="submit" class="btn-small">
+                                <i class="fas fa-trash"></i> Remove Rating
+                            </button>
+                        </form>
+                        {% endif %}
+                        
+                        <!-- INTERACTIVE STAR RATING FORM -->
+                        <!-- Radio buttons in reverse order (5 to 1) for CSS star effect -->
+                        <form action="{{ url_for('main.rate_movie') }}" method="POST" class="rating-form">
+                            <!-- Movie ID sent to backend -->
+                            <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                            <!-- Movie title sent to backend -->
+                            <input type="hidden" name="movie_title" value="{{ movie.title }}">
+                            <!-- Movie poster path sent to backend -->
+                            <input type="hidden" name="poster_path" value="{{ movie.poster_path }}">
+                            <!-- Media type sent to backend -->
+                            <input type="hidden" name="media_type" value="{{ media_type | default('movie') }}">
+                            <!-- STAR SELECTOR -->
+                            <!-- 5 radio buttons (5 stars) - reversed for CSS styling -->
+                            <div class="star-selector">
+                                <!-- Stars rendered in reverse: 5, 4, 3, 2, 1 for CSS hover effect -->
+                                {% for i in range(5, 0, -1) %}
+                                <!-- Radio button for each star rating -->
+                                <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" 
+                                       {% if user_rating == i %}checked{% endif %}>
+                                <!-- Label with star icon, clickable to select rating -->
+                                <label for="star{{ i }}">
+                                    <i class="fas fa-star"></i>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <!-- Submit button -->
+                            <button type="submit" class="btn-rating">
+                                <!-- Show "Update" if already rated, "Submit" otherwise -->
+                                {% if user_rating %}Update Rating{% else %}Submit Rating{% endif %}
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                
+                <!-- ========== COMMUNITY AVERAGE RATING ========== -->
+                <!-- Shows average rating from all users -->
+                {% if avg_rating %}
+                <div class="community-rating">
+                    <h4>User Ratings</h4>
+                    <!-- Display average as stars (filled/half/empty) and numeric value -->
+                    <div class="avg-rating">
+                        <!-- 5 stars for rating visualization -->
+                        {% for i in range(1, 6) %}
+                        <!-- Star: filled if <= rating, half if at decimal, empty otherwise -->
+                        <i class="fas fa-star {% if i <= avg_rating|round(0, 'floor')|int %}filled{% endif %} 
+                                       {% if i == avg_rating|round(0, 'floor')|int + 1 and avg_rating % 1 >= 0.5 %}half{% endif %}"></i>
+                        {% endfor %}
+                        <!-- Numeric rating with count -->
+                        <!-- rating_count is total number of ratings from all users -->
+                        <span class="rating-value">{{ avg_rating }}/5 ({{ rating_count }} user{{ 's' if rating_count != 1 }} rated)</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- BACK BUTTON -->
+        <!-- Navigate back to home/dashboard -->
+        <a href="{{ url_for('main.index') }}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> Back to Home
+        </a>
+    </div>
+{% endblock %}
+<!-- END MOVIE DETAILS TEMPLATE -->

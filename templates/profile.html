@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }}'s Profile - MovieHub{% endblock %}
+
+{% block content %}
+<!-- USER PROFILE TEMPLATE -->
+<!-- Shows user's profile information, statistics, and recent activity -->
+
+<div class="profile-container">
+    <!-- ========== PROFILE HEADER ========== -->
+    <!-- User information and statistics section -->
+    <div class="profile-header">
+        <div class="profile-avatar">
+            <div class="avatar-large">
+                <!-- Display first 2 letters of username in uppercase -->
+                <span>{{ user.username[:2]|upper }}</span>
+            </div>
+            {% if user.is_guest %}
+            <span class="guest-badge">Guest</span>
+            {% endif %}
+        </div>
+        
+        <div class="profile-info">
+            <h1>{{ user.username }}</h1>
+            {% if not user.is_guest %}
+            <p class="profile-email">{{ user.email }}</p>
+            {% endif %}
+            <p class="member-since">Member since {{ stats.member_since }}</p>
+            
+            <div class="profile-stats">
+                <div class="stat">
+                    <span class="stat-number">{{ stats.watchlist_count }}</span>
+                    <span class="stat-label">Watchlist</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">{{ stats.ratings_count }}</span>
+                    <span class="stat-label">Ratings</span>
+                </div>
+            </div>
+            
+            {% if not user.is_guest %}
+            <a href="{{ url_for('main.edit_profile') }}" class="btn-edit-profile">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="profile-sections">
+        <!-- Recent Watchlist -->
+        <section class="profile-section">
+            <h2><i class="fas fa-bookmark"></i> Recent Watchlist</h2>
+            {% if recent_watchlist %}
+            <div class="recent-items">
+                {% for item in recent_watchlist %}
+                <div class="recent-item">
+                    {% if item.poster_path %}
+                    <img src="{{ get_poster_url(item.poster_path, 'w92') }}" 
+                         alt="{{ item.movie_title }}"
+                         class="recent-poster">
+                    {% else %}
+                    <div class="recent-poster placeholder">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    {% endif %}
+                    <div class="recent-info">
+                        <h4>{{ item.movie_title }}</h4>
+                        <p class="added-date">Added {{ item.created_at.strftime('%b %d') }}</p>
+                                <a href="{{ url_for('main.movie_details', movie_id=item.movie_id, type=item.media_type or 'movie') }}" 
+                                    class="btn-view-small">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-section">
+                <p>No movies in watchlist yet.</p>
+                <a href="{{ url_for('main.movies') }}" class="btn-small">Browse Movies</a>
+            </div>
+            {% endif %}
+            
+            {% if stats.watchlist_count > 5 %}
+            <a href="{{ url_for('main.watchlist') }}" class="view-all-link">
+                View all watchlist items <i class="fas fa-arrow-right"></i>
+            </a>
+            {% endif %}
+        </section>
+
+        <!-- Recent Ratings -->
+        <section class="profile-section">
+            <h2><i class="fas fa-star"></i> Recent Ratings</h2>
+            {% if recent_ratings %}
+            <div class="recent-items">
+                {% for rating in recent_ratings %}
+                <div class="recent-item">
+                    <div class="rating-display-small">
+                        {% for i in range(1, 6) %}
+                        <i class="fas fa-star {% if i <= rating.rating %}filled{% endif %}"></i>
+                        {% endfor %}
+                        <span class="rating-value">{{ rating.rating }}/5</span>
+                    </div>
+                    <div class="recent-info">
+                        <h4>{{ rating.movie_title }}</h4>
+                        <p class="rated-date">Rated {{ rating.created_at.strftime('%b %d') }}</p>
+                                <a href="{{ url_for('main.movie_details', movie_id=rating.movie_id, type=rating.media_type or 'movie') }}" 
+                                    class="btn-view-small">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-section">
+                <p>No ratings yet.</p>
+                <a href="{{ url_for('main.movies') }}" class="btn-small">Rate Movies</a>
+            </div>
+            {% endif %}
+            
+            {% if stats.ratings_count > 5 %}
+            <a href="{{ url_for('main.my_ratings') }}" class="view-all-link">
+                View all ratings <i class="fas fa-arrow-right"></i>
+            </a>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Account Actions (for non-guest users) -->
+    {% if not user.is_guest %}
+    <div class="account-actions">
+        <h3>Account Management</h3>
+        <div class="action-buttons">
+            <a href="{{ url_for('main.edit_profile') }}" class="btn-action">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+            <a href="{{ url_for('main.watchlist') }}" class="btn-action">
+                <i class="fas fa-bookmark"></i> View Watchlist
+            </a>
+            <a href="{{ url_for('main.my_ratings') }}" class="btn-action">
+                <i class="fas fa-star"></i> View Ratings
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

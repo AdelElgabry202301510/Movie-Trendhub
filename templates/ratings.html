@@ -1,0 +1,121 @@
+<!-- MY RATINGS TEMPLATE -->
+<!-- Shows all movies the user has rated with their star ratings -->
+{% extends "base.html" %}
+
+<!-- PAGE TITLE -->
+<!-- Browser tab title -->
+{% block title %}My Ratings - MovieHub{% endblock %}
+
+<!-- PAGE CONTENT -->
+{% block content %}
+
+<!-- PAGE HEADER -->
+<!-- Title and subtitle at top of page -->
+<div class="page-header">
+    <h1>My Ratings</h1>
+    <p>Movies I've rated</p>
+</div>
+
+<!-- RATINGS DISPLAY SECTION -->
+<!-- Checks if user has rated any movies -->
+{% if ratings %}
+    <!-- RATINGS GRID -->
+    <!-- Display ratings in a responsive grid layout -->
+    <div class="ratings-grid">
+        <!-- Loop through all user's ratings -->
+        {% for rating in ratings %}
+        <!-- RATING CARD -->
+        <!-- Each rating displayed as a card with poster, title, stars -->
+        <div class="rating-card">
+            <!-- RATING POSTER SECTION -->
+            <!-- Movie poster image -->
+            <div class="rating-poster">
+                <!-- Link to full movie details page -->
+                <a href="{{ url_for('main.movie_details', movie_id=rating.movie_id, type=rating.media_type or 'movie') }}">
+                    <!-- Show poster image if available -->
+                    {% if rating.poster_path %}
+                    <img src="{{ get_poster_url(rating.poster_path) }}" alt="{{ rating.movie_title }}">
+                    {% else %}
+                    <!-- Placeholder if no poster available -->
+                    <div class="placeholder">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    {% endif %}
+                </a>
+            </div>
+            
+            <!-- RATING INFO SECTION -->
+            <!-- Contains title, stars, and actions -->
+            <div class="rating-info">
+                <!-- MOVIE TITLE -->
+                <h4>{{ rating.movie_title }}</h4>
+                
+                <!-- STAR RATING DISPLAY -->
+                <!-- Shows user's rating as filled stars -->
+                <div class="rating-display">
+                    <!-- STAR VISUALIZATION -->
+                    <!-- Rating object has: rating (1-5), movie_id, poster_path, created_at -->
+                    <div class="stars">
+                        <!-- Loop 5 times to display 5 stars -->
+                        {% for i in range(1, 6) %}
+                        <!-- 
+                        Display star:
+                        - Filled (gold) if i <= rating.rating (e.g., rating=4 means first 4 stars filled)
+                        - Empty (gray) otherwise
+                        -->
+                        <i class="fas fa-star {% if i <= rating.rating %}filled{% endif %}"></i>
+                        {% endfor %}
+                        <!-- NUMERIC RATING -->
+                        <!-- Show rating as "4/5" format -->
+                        <span class="rating-value">{{ rating.rating }}/5</span>
+                    </div>
+                    <!-- RATING DATE -->
+                    <!-- Show when user rated this movie -->
+                    <!-- created_at is a datetime object, strftime() formats it as "Jan 15, 2024" -->
+                    <p class="rated-date">Rated on {{ rating.created_at.strftime('%b %d, %Y') }}</p>
+                </div>
+                
+                <!-- ACTION BUTTONS -->
+                <!-- Buttons to interact with the rating -->
+                <div class="rating-actions">
+                    <!-- VIEW MOVIE BUTTON -->
+                    <!-- Navigate to full movie details page -->
+                    <a href="{{ url_for('main.movie_details', movie_id=rating.movie_id, type=rating.media_type or 'movie') }}" class="btn-view">
+                        <i class="fas fa-eye"></i> View Movie
+                    </a>
+                    
+                    <!-- REMOVE RATING BUTTON -->
+                    <!-- Delete this rating (user can rate again later) -->
+                    <form action="{{ url_for('main.unrate_movie', movie_id=rating.movie_id) }}" method="POST" 
+                          onsubmit="return confirm('Remove your rating?');">
+                        <!-- Confirmation dialog before removal -->
+                        <input type="hidden" name="media_type" value="{{ rating.media_type | default('movie') }}">
+                        <button type="submit" class="btn-remove">
+                            <i class="fas fa-trash"></i> Remove Rating
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+<!-- IF NO RATINGS EXIST -->
+{% else %}
+<!-- EMPTY STATE -->
+<!-- Shown when user hasn't rated any movies yet -->
+<div class="empty-ratings">
+    <!-- Star icon -->
+    <i class="fas fa-star"></i>
+    <!-- Heading -->
+    <h3>No ratings yet</h3>
+    <!-- Instructional text -->
+    <p>Rate movies by clicking the stars on movie pages</p>
+    <!-- Call-to-action button -->
+    <a href="{{ url_for('main.movies') }}" class="btn-primary">
+        <i class="fas fa-film"></i> Browse Movies
+    </a>
+</div>
+{% endif %}
+
+<!-- END RATINGS TEMPLATE -->
+{% endblock %}

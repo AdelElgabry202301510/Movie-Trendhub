@@ -1,0 +1,248 @@
+<!-- ============================================================================
+     BASE TEMPLATE - MASTER LAYOUT FOR ALL PAGES
+     ============================================================================
+     This is the "parent" template that all other pages inherit from.
+     Think of it like a master document - every page starts with this structure.
+     
+     How it works:
+    1. Other templates use extends "base.html" to use this layout
+    2. They fill in the block named "content" with their unique content
+     3. The navigation, header, footer stay the same on every page
+     ============================================================================ -->
+
+<!DOCTYPE html>
+<!-- HTML5 Document Type Declaration - tells browser this is a web page -->
+<html lang="en">
+<!-- <html> tag opens the document, lang="en" means content is in English -->
+
+<head>
+    <!-- <head> contains metadata (info about the page, not visible content) -->
+    
+    <!-- Character encoding: tells browser this uses UTF-8 (supports all languages) -->
+    <meta charset="UTF-8">
+    
+    <!-- Viewport: makes page responsive (mobile-friendly) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Page title that appears in browser tab -->
+    <!-- block 'title' is a placeholder - other pages can change this -->
+    <!-- Default title is "MovieHub" -->
+    <title>{% block title %}MovieHub{% endblock %}</title>
+    
+    <!-- Font Awesome Icons library from CDN (Content Delivery Network) -->
+    <!-- This loads icons like <i class="fas fa-film"></i> for the film icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Link to our CSS file (style.css) that controls the look/styling -->
+    <!-- url_for() is a Flask function that generates the correct path -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <!-- <body> tag contains all visible content on the page -->
+    <!-- ========== PERSISTENT HEADER ========== -->
+    <!-- This header appears at the top of EVERY page and stays visible -->
+    <!-- id="main-header" helps identify it with CSS/JavaScript -->
+    <header id="main-header">
+        <!-- LOGO SECTION -->
+        <!-- The left side: MovieHub logo and title -->
+        <div class="logo">
+            <!-- Link to homepage: url_for('main.index') generates the URL for the home page -->
+            <a href="{{ url_for('main.index') }}">
+                <!-- Film icon from Font Awesome - displays a movie camera icon -->
+                <i class="fas fa-film"></i>
+                <!-- App name displayed next to the icon -->
+                <h1>Movie Trendhub</h1>
+            </a>
+        </div>
+        
+        <!-- NAVIGATION LINKS -->
+        <!-- Links to main pages: Home, Movies, Watchlist, My Ratings -->
+        <nav class="nav-links">
+            <!-- Home link -->
+            <!-- Checks if we're on the home page; adds 'active' class when true -->
+            <a href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}class="active"{% endif %}>
+                <i class="fas fa-home"></i> Home
+            </a>
+            
+            <!-- Movies/Browse link -->
+            <!-- request.endpoint tells us which page the user is currently on -->
+            <a href="{{ url_for('main.movies') }}" {% if request.endpoint == 'main.movies' %}class="active"{% endif %}>
+                <i class="fas fa-play-circle"></i> Movies
+            </a>
+            
+            <!-- CONDITIONAL NAVIGATION FOR LOGGED-IN USERS -->
+            <!-- if current_user.is_authenticated: show these links when user is logged in -->
+            {% if current_user.is_authenticated %}
+            <!-- Watchlist link - only visible if you're logged in -->
+            <a href="{{ url_for('main.watchlist') }}" {% if request.endpoint == 'main.watchlist' %}class="active"{% endif %}>
+                <i class="fas fa-bookmark"></i> Watchlist
+            </a>
+            
+            <!-- My Ratings link - only visible if you're logged in -->
+            <a href="{{ url_for('main.my_ratings') }}" {% if request.endpoint == 'main.my_ratings' %}class="active"{% endif %}>
+                <i class="fas fa-star"></i> My Ratings
+            </a>
+            {% endif %}
+        </nav>
+        
+        <!-- USER SECTION (Right side of header) -->
+        <!-- Contains search bar and login buttons OR user menu if logged in -->
+        <div class="user-section">
+            <!-- SEARCH FORM -->
+            <!-- Allows users to search for movies -->
+            <!-- form action="{{ url_for('main.search') }}" sends the search query to /search route -->
+            <form action="{{ url_for('main.search') }}" method="GET" class="search-form">
+                <div class="search-box">
+                    <!-- Search icon from Font Awesome -->
+                    <i class="fas fa-search"></i>
+                    <!-- Text input for search query -->
+                    <!-- name="q" means the search term is sent as ?q=searchterm -->
+                    <!-- value="{{ request.args.get('q', '') }}" keeps search text in box if you search again -->
+                    <input type="text" name="q" placeholder="Search movies..." value="{{ request.args.get('q', '') }}">
+                </div>
+            </form>
+            
+            <!-- USER MENU OR LOGIN BUTTONS -->
+            <!-- if current_user.is_authenticated: show menu when user is logged in, else show buttons -->
+            {% if current_user.is_authenticated %}
+            
+            <!-- LOGGED-IN USER MENU -->
+            <!-- Shows when user has signed in -->
+            <div class="user-menu">
+                <!-- User Avatar Circle - displays first 2 letters of username -->
+                <!-- onclick="toggleUserMenu()" calls JavaScript function to show/hide dropdown -->
+                <div class="user-avatar" onclick="toggleUserMenu()">
+                    <!-- current_user.username[:2] = first 2 characters of username -->
+                    <!-- |upper = convert to uppercase letters -->
+                    <span>{{ current_user.username[:2]|upper }}</span>
+                </div>
+                
+                <!-- DROPDOWN MENU -->
+                <!-- Hidden by default, shown when user clicks avatar -->
+                <!-- id="userDropdown" used by JavaScript to find and toggle it -->
+                <div class="dropdown-menu" id="userDropdown">
+                    <!-- Display logged-in user's name -->
+                    <p>Signed in as 
+                        <strong>{{ current_user.username }}</strong>
+                        <!-- Show "Guest" tag if user is a guest account -->
+                        {% if current_user.is_guest %}<span class="guest-tag">Guest</span>{% endif %}
+                    </p>
+                    
+                    <!-- Menu Links -->
+                    <a href="{{ url_for('main.profile') }}"><i class="fas fa-user"></i> Profile</a>
+                    <a href="{{ url_for('main.watchlist') }}"><i class="fas fa-bookmark"></i> Watchlist</a>
+                    <a href="{{ url_for('main.my_ratings') }}"><i class="fas fa-star"></i> My Ratings</a>
+                    
+                    <!-- Admin Console Link - only visible if user is admin -->
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('main.admin_panel') }}" style="color: #dc3545;"><i class="fas fa-shield-alt"></i> Admin Console</a>
+                    {% endif %}
+                    
+                    <!-- Visual separator line between menu items -->
+                    <div class="dropdown-divider"></div>
+                    
+                    <!-- Logout button - removes user session -->
+                    <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+            
+            {% else %}
+            
+            <!-- GUEST/LOGIN BUTTONS -->
+            <!-- Shown when user is NOT logged in -->
+            <div class="auth-buttons">
+                <!-- Join as Guest button - creates temporary guest account -->
+                <a href="{{ url_for('auth.guest_login') }}" class="btn-guest">
+                    <i class="fas fa-user-clock"></i> Join as Guest
+                </a>
+                
+                <!-- Sign In button - go to login page -->
+                <a href="{{ url_for('auth.login') }}" class="btn-login">Sign In</a>
+                
+                <!-- Register button - create new account -->
+                <a href="{{ url_for('auth.register') }}" class="btn-register">Register</a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <!-- container class from CSS centers content and limits width -->
+    <main class="container">
+        <!-- FLASH MESSAGES SECTION -->
+        <!-- Flash messages are temporary alerts shown to the user (success, error, info, warning) -->
+        <!-- get_flashed_messages() is a Flask function that retrieves messages to show user -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            <!-- checks if there are any messages to display -->
+            {% if messages %}
+                <!-- Loop through each message and display it -->
+                {% for category, message in messages %}
+                    <!-- 
+                    Flash message box:
+                    - category determines styling (success=green, danger=red, info=blue, warning=yellow)
+                    - message is the text content to display
+                    Example: after login, shows "Welcome back!" in green
+                    -->
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                        <!-- Close button with onclick to remove the message from view -->
+                        <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- CONTENT BLOCK - This is where each page's unique content goes -->
+        <!-- Other templates replace this with their specific HTML -->
+        <!-- Example: index.html replaces this with dashboard content -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <!-- Appears at bottom of every page -->
+    <footer>
+        <!-- Credit to TMDB for providing movie data -->
+        <p>Powered by <a href="https://www.themoviedb.org/" target="_blank">TMDB</a> • Movie Trendhub © 2024</p>
+        
+        <!-- Guest notice: Only shows if you're browsing as guest -->
+        <!-- Encourages guest users to register to save their data permanently -->
+        {% if current_user.is_authenticated and current_user.is_guest %}
+        <p class="guest-notice">You are browsing as a guest. <a href="{{ url_for('auth.register') }}">Register</a> to save your data.</p>
+        {% endif %}
+    </footer>
+
+    <!-- JAVASCRIPT CODE -->
+    <!-- This adds interactive functionality to the page -->
+    <script>
+    // Function to toggle (show/hide) the user dropdown menu
+    // Called when user clicks the avatar
+    function toggleUserMenu() {
+        // Get the dropdown menu element by its ID
+        const dropdown = document.getElementById('userDropdown');
+        
+        // Toggle display: if showing, hide it; if hidden, show it
+        // The question mark (?) is a ternary operator (shorthand if/else)
+        dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    }
+    
+    // Close dropdown when clicking outside of it
+    // This improves user experience - clicking elsewhere closes the menu
+    document.addEventListener('click', function(event) {
+        // Get the dropdown and avatar elements
+        const dropdown = document.getElementById('userDropdown');
+        const avatar = document.querySelector('.user-avatar');
+        
+        // Check if dropdown and avatar exist on this page
+        if (dropdown && avatar) {
+            // If click is NOT on avatar AND NOT on dropdown, close the dropdown
+            // contains() checks if element is clicked
+            if (!avatar.contains(event.target) && !dropdown.contains(event.target)) {
+                // Hide the dropdown
+                dropdown.style.display = 'none';
+            }
+        }
+    });
+    </script>
+</body>
+</html>

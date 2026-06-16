@@ -1,0 +1,187 @@
+<!-- EDIT PROFILE TEMPLATE -->
+<!-- Extends base.html - uses base layout with navigation, footer, etc. -->
+{% extends "base.html" %}
+
+<!-- PAGE TITLE -->
+<!-- Sets the browser tab title when this page loads -->
+{% block title %}Edit Profile - MovieHub{% endblock %}
+
+<!-- PAGE CONTENT BLOCK -->
+<!-- This content replaces the block named 'content' in base.html -->
+{% block content %}
+
+<!-- MAIN CONTAINER -->
+<!-- Centered wrapper for the edit profile form -->
+<div class="edit-profile-container">
+    <!-- EDIT PROFILE BOX -->
+    <!-- Card-style box containing all form elements -->
+    <div class="edit-profile-box">
+        <!-- PAGE HEADING -->
+        <h2>Edit Profile</h2>
+        
+        <!-- FLASH MESSAGES SECTION -->
+        <!-- Displays success/error messages from server -->
+        <!-- 'with' creates a local variable scope (only used within this block) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            <!-- 
+            Check if any flash messages exist
+            get_flashed_messages() retrieves one-time messages sent by Flask backend
+            Examples: "Username updated successfully" or "Password mismatch error"
+            -->
+            {% if messages %}
+                <!-- Loop through all messages (each has a category and text) -->
+                {% for category, message in messages %}
+                    <!-- 
+                    Display message in alert div
+                    Category determines styling (alert-success = green, alert-error = red)
+                    Outputs the message text in HTML
+                    -->
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- EDIT PROFILE FORM -->
+        <!-- Submits POST request to /edit_profile route with updated profile data -->
+        <form method="POST" action="{{ url_for('main.edit_profile') }}" class="edit-profile-form">
+            
+            <!-- ========== USERNAME CHANGE SECTION ========== -->
+            <!-- Allows user to change their username -->
+            <div class="form-section">
+                <h3>Change Username</h3>
+                <!-- Form group wrapper for single input field -->
+                <div class="form-group">
+                    <!-- Label associated with username input field -->
+                    <label for="username">New Username</label>
+                    <!-- 
+                    Text input for new username
+                    name="username" - form field name sent to backend
+                    value="{{ current_user.username }}" - pre-fills with current username
+                    placeholder - grey hint text shown when field is empty
+                    -->
+                    <input type="text" id="username" name="username" 
+                           value="{{ current_user.username }}"
+                           placeholder="Enter new username">
+                </div>
+            </div>
+            
+            <!-- ========== PASSWORD CHANGE SECTION ========== -->
+            <!-- Two fields for changing password (new + confirmation) -->
+            <div class="form-section">
+                <h3>Change Password</h3>
+                <!-- NEW PASSWORD FIELD -->
+                <div class="form-group">
+                    <label for="new_password">New Password</label>
+                    <!-- 
+                    Password input (characters display as dots for security)
+                    type="password" - hides typed characters
+                    placeholder="(optional)" - indicates this field is not required
+                    -->
+                    <input type="password" id="new_password" name="new_password" 
+                           placeholder="Enter new password (optional)">
+                </div>
+                
+                <!-- CONFIRM PASSWORD FIELD -->
+                <!-- Must match new_password field for security -->
+                <div class="form-group">
+                    <label for="confirm_password">Confirm New Password</label>
+                    <!-- 
+                    Password confirmation field
+                    Must match new_password exactly (validation done on backend)
+                    -->
+                    <input type="password" id="confirm_password" name="confirm_password" 
+                           placeholder="Confirm new password">
+                </div>
+            </div>
+            
+            <!-- ========== VERIFICATION SECTION ========== -->
+            <!-- REQUIRED: User must enter current password to confirm changes -->
+            <!-- This security measure prevents unauthorized profile edits -->
+            <div class="form-section">
+                <h3>Confirm Changes</h3>
+                <!-- CURRENT PASSWORD FIELD -->
+                <div class="form-group">
+                    <label for="current_password">Current Password *</label>
+                    <!-- 
+                    REQUIRED field (asterisk * and required attribute)
+                    User must enter their current password to verify identity
+                    Backend verifies this matches the stored password hash
+                    This prevents malicious profile changes if device is left unattended
+                    -->
+                    <input type="password" id="current_password" name="current_password" 
+                           placeholder="Enter your current password" required>
+                    <!-- Help text explaining why this field is required -->
+                    <small>Required to make any changes</small>
+                </div>
+            </div>
+            
+            <!-- ========== FORM ACTION BUTTONS ========== -->
+            <!-- Submit and Cancel buttons -->
+            <div class="form-actions">
+                <!-- SAVE CHANGES BUTTON -->
+                <!-- 
+                Submit button - sends all form data to backend /edit_profile route
+                Icon: save icon (from FontAwesome)
+                -->
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+                
+                <!-- CANCEL BUTTON -->
+                <!-- 
+                Navigates back to profile page without saving
+                url_for() generates the correct URL for the profile route
+                -->
+                <a href="{{ url_for('main.profile') }}" class="btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+        
+        <!-- ========== DELETE ACCOUNT SECTION ========== -->
+        <!-- Dangerous zone: permanent account deletion -->
+        <!-- Only shown for non-guest users (guests cannot have data deleted) -->
+        {% if not current_user.is_guest %}
+        <div class="delete-account-section">
+            <!-- SECTION HEADING -->
+            <h3>Delete Account</h3>
+            <!-- WARNING TEXT -->
+            <!-- Clearly warns user about permanent data loss -->
+            <p>Permanently delete your account and all data. This action cannot be undone.</p>
+            
+            <!-- DELETE ACCOUNT FORM -->
+            <!-- 
+            Submits POST request to /delete_account route
+            onsubmit="return confirm(...)" - browser confirmation dialog before deletion
+            This double-confirmation prevents accidental account deletion
+            -->
+            <form action="{{ url_for('main.delete_account') }}" method="POST" 
+                  onsubmit="return confirm('Are you sure you want to delete your account? This cannot be undone.');">
+                <!-- PASSWORD VERIFICATION -->
+                <!-- User must enter password to verify they want to delete account -->
+                <div class="form-group">
+                    <label for="delete_password">Confirm Password</label>
+                    <!-- 
+                    Password input for identity verification
+                    Backend checks this matches current user's password
+                    Required because account deletion is a destructive action
+                    -->
+                    <input type="password" id="delete_password" name="password" 
+                           placeholder="Enter your password" required>
+                </div>
+                
+                <!-- DELETE BUTTON -->
+                <!-- 
+                Red delete button (css class btn-delete makes it red/bold)
+                Submits password to verify identity, then deletes account
+                -->
+                <button type="submit" class="btn-delete">
+                    <i class="fas fa-trash"></i> Delete Account
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<!-- END OF EDIT PROFILE TEMPLATE -->
+{% endblock %}

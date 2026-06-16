@@ -1,0 +1,225 @@
+<!-- DASHBOARD / HOMEPAGE TEMPLATE -->
+<!-- Shows trending, top-rated, and popular movies in multiple sections -->
+<!-- This is the first page users see when they visit the app -->
+
+{% extends "base.html" %}
+<!-- Inherit from base.html - gets header, footer, navigation from parent template -->
+
+{% block title %}Movie Dashboard{% endblock %}
+<!-- Sets browser tab title to "Movie Dashboard" -->
+
+{% block content %}
+    <!-- Main page title -->
+    <h1 class="dashboard-title">Movie Dashboard</h1>
+    
+    <!-- ========== TOP SECTION: NOW PLAYING (Top 3 Current Movies) ========== -->
+    <!-- Shows 3 currently popular movies with gold/silver/bronze medals -->
+    <section class="dashboard-section top-movies">
+        <h2 class="section-title">
+            <!-- Crown icon -->
+            <i class="fas fa-crown"></i> Now Playing in Theaters
+        </h2>
+        <!-- Container for ranked movies -->
+        <div class="movie-rankings">
+            <!-- Loop through now_playing list (up to 3 movies) -->
+            {% for movie in now_playing %}
+            <!-- Each movie gets a "top-item" card with ranking -->
+            <div class="movie-item top-item">
+                <!-- Rank number (1, 2, or 3) displayed in large font -->
+                <!-- class="rank-{{ loop.index }}" applies gold/silver/bronze styling -->
+                <div class="rank-number rank-{{ loop.index }}">{{ loop.index }}</div>
+                
+                <!-- MOVIE POSTER IMAGE -->
+                <!-- Check if movie has poster image -->
+                {% if movie.poster_path %}
+                <!-- Display poster: get_poster_url() generates image URL from TMDB -->
+                <!-- 'w200' = width 200px version of image -->
+                <img src="{{ get_poster_url(movie.poster_path, 'w200') }}" alt="{{ movie.title }}" class="movie-poster">
+                {% else %}
+                <!-- If no poster image, show placeholder with film icon -->
+                <div class="movie-poster placeholder">
+                    <i class="fas fa-film"></i>
+                </div>
+                {% endif %}
+                
+                <!-- MOVIE INFORMATION SECTION -->
+                <div class="movie-info">
+                    <!-- Movie title -->
+                    <h3 class="movie-title">{{ movie.title }}</h3>
+                    
+                    <!-- Meta information: rating and year -->
+                    <div class="movie-meta">
+                        <!-- Release year: extract first 4 characters of date (YYYY from YYYY-MM-DD) -->
+                        <!-- Shows year if available, otherwise N/A (checks inside the template expression) -->
+                        <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                    </div>
+                    
+                    <!-- Movie overview/synopsis (first 150 characters) -->
+                    <!-- If overview is longer than 150 chars, add "..." -->
+                    <p class="movie-desc">{{ movie.overview[:150] }}{% if movie.overview|length > 150 %}...{% endif %}</p>
+                    
+                    <!-- ACTION BUTTONS -->
+                    <div class="movie-actions">
+                        <!-- "View Details" link - goes to full movie page -->
+                        <!-- url_for('main.movie_details', movie_id=movie.id) generates URL like /movie/550 -->
+                        <a href="{{ url_for('main.movie_details', movie_id=movie.id, type=movie.get('media_type','movie')) }}" class="view-details">View Details</a>
+                        
+                        <!-- Show user's rating if they're logged in AND have rated this movie -->
+                        {% set ur = get_user_rating(movie.id, movie.get('media_type','movie')) %}
+                        {% if ur %}
+                        <span class="user-rated-badge">Rated: {{ ur }}/5</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- ========== DASHBOARD GRID (Two-column layout) ========== -->
+    <!-- Contains Trending section and Top Rated section side-by-side -->
+    <div class="dashboard-grid">
+        <!-- TRENDING SECTION (Left side of grid) -->
+        <!-- Shows 5 trending movies this week in a vertical list -->
+        <section class="dashboard-section featured">
+            <h2 class="section-title">
+                <i class="fas fa-fire"></i> Trending This Week
+            </h2>
+            <div class="featured-list">
+                <!-- Loop through trending list, show only first 5 movies -->
+                {% for movie in trending[:5] %}
+                <div class="featured-item">
+                    <!-- Small poster image (92px wide) -->
+                    {% if movie.poster_path %}
+                    <img src="{{ get_poster_url(movie.poster_path, 'w92') }}" alt="{{ movie.title }}" class="featured-poster">
+                    {% else %}
+                    <div class="featured-poster placeholder">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Movie info displayed next to poster -->
+                    <div class="featured-info">
+                        <h4>{{ movie.title }}</h4>
+                        <!-- Rating and year metadata -->
+                        <div class="featured-meta">
+                            <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                        </div>
+                        <!-- Link to full movie details page -->
+                        <a href="{{ url_for('main.movie_details', movie_id=movie.id, type=movie.get('media_type','movie')) }}" class="view-link">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- TOP RATED SECTION (Right side of grid) -->
+        <!-- Shows top 10 rated movies all-time as a numbered list -->
+        <section class="dashboard-section top10">
+            <h2 class="section-title">
+                <i class="fas fa-chart-line"></i> Top Rated Movies
+            </h2>
+            <div class="top10-list">
+                <!-- Loop through top_rated list, show only first 10 -->
+                {% for movie in top_rated[:10] %}
+                <div class="top10-item">
+                    <!-- Ranking number (1-10) -->
+                    <!-- loop.index automatically counts from 1 -->
+                    <span class="top10-rank">{{ loop.index }}</span>
+                    
+                    <!-- Movie title -->
+                    <span class="top10-title">{{ movie.title }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <!-- Link to browse all movies -->
+            <a href="{{ url_for('main.movies') }}" class="view-all">View All Movies <i class="fas fa-arrow-right"></i></a>
+        </section>
+    </div>
+
+    <!-- ========== POPULAR MOVIES SECTION (Full Width) ========== -->
+    <!-- Shows popular movies in a responsive grid (multiple columns) -->
+    <section class="dashboard-section popular-movies">
+        <h2 class="section-title">
+            <i class="fas fa-star"></i> Popular Movies
+        </h2>
+        <!-- Grid layout: automatically adjusts columns based on screen size -->
+        <div class="movies-grid">
+            <!-- Loop through popular movies list -->
+            {% for movie in popular %}
+            <!-- Each movie displayed as a card -->
+            <div class="movie-card">
+                <!-- MOVIE POSTER -->
+                {% if movie.poster_path %}
+                <!-- Full-size poster image for grid display -->
+                <img src="{{ get_poster_url(movie.poster_path) }}" alt="{{ movie.title }}" class="movie-card-img">
+                {% else %}
+                <!-- Placeholder if no poster available -->
+                <div class="movie-card-img placeholder">
+                    <i class="fas fa-film"></i>
+                </div>
+                {% endif %}
+                
+                <!-- CARD INFORMATION SECTION -->
+                <div class="movie-card-info">
+                    <!-- Movie title -->
+                    <h4>{{ movie.title }}</h4>
+                    
+                    <!-- Rating and year -->
+                    <div class="movie-card-meta">
+                        <!-- Release year -->
+                        <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                    </div>
+                    
+                    <!-- COMMUNITY RATING SECTION -->
+                    <!-- Shows average rating from all users who rated this movie -->
+                    {% set avg = get_average_rating(movie.id, movie.get('media_type','movie')) %}
+                    <!-- 'set' creates a template variable (Jinja) - example: set avg = get_average_rating(movie.id) -->
+                    {% if avg %}
+                    <!-- Show community rating only if at least one user rated it -->
+                    <div class="community-rating-small">
+                        <span>Community: </span>
+                        <!-- Loop through 5 stars -->
+                        {% for i in range(1, 6) %}
+                        <!-- 
+                        Display stars as:
+                        - Filled (gold) if i <= average rating (rounded down)
+                        - Half-filled if this is the decimal position
+                        - Empty (gray) otherwise
+                        Example: 3.7 average = 3 full stars + 1 half star + 1 empty
+                        -->
+                        <i class="fas fa-star {% if i <= avg|round(0, 'floor')|int %}filled{% endif %} 
+                                       {% if i == avg|round(0, 'floor')|int + 1 and avg % 1 >= 0.5 %}half{% endif %}"></i>
+                        {% endfor %}
+                        <!-- Display numeric rating (e.g., "3.7/5") -->
+                        <span class="rating-value">{{ avg }}/5</span>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- CARD ACTION BUTTONS -->
+                    <div class="movie-card-actions">
+                        <!-- View Details button - goes to full movie page -->
+                        <a href="{{ url_for('main.movie_details', movie_id=movie.id, type=movie.get('media_type','movie')) }}" class="btn-view">View Details</a>
+                        
+                        <!-- Add to Watchlist button (only if logged in) -->
+                        {% if current_user.is_authenticated %}
+                        <!-- Form submits to /add_to_watchlist route -->
+                        <form action="{{ url_for('main.add_to_watchlist') }}" method="POST" style="display: inline;">
+                            <!-- Hidden inputs send data to server without showing to user -->
+                            <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                            <input type="hidden" name="movie_title" value="{{ movie.title }}">
+                            <input type="hidden" name="poster_path" value="{{ movie.poster_path }}">
+                            <input type="hidden" name="media_type" value="{{ movie.get('media_type','movie') }}">
+                            <!-- Submit button -->
+                            <button type="submit" class="btn-watchlist">
+                                <i class="fas fa-plus"></i> Watchlist
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

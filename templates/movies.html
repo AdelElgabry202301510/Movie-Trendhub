@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}All Movies{% endblock %}
+
+{% block content %}
+    <!-- MOVIES/TV/CARTOONS BROWSE TEMPLATE -->
+    <!-- Allows user to browse content by type: movies, TV shows, or cartoons -->
+    <!-- PAGE HEADER -->
+    <!-- Title and subtitle explaining the browse functionality -->
+    <div class="page-header">
+        <h1>All Content</h1>
+        <p>Browse through our collection of movies, TV shows, and cartoons</p>
+    </div>
+
+    <!-- ========== MEDIA TYPE FILTER SECTION ========== -->
+
+    <!-- ========== MEDIA TYPE FILTER SECTION ========== -->
+    <!-- Allows filtering content by type (All, Movies, TV, Cartoons) -->
+    <!-- Media Type Filter -->
+    <div class="filter-section">
+        <!-- Filter button group -->
+        <div class="filter-buttons">
+            <!-- ALL CONTENT BUTTON -->
+            <!-- Shows mix of movies, TV shows, and cartoons -->
+            <a href="{{ url_for('main.movies', type='all') }}" 
+               class="filter-btn {% if media_type == 'all' %}active{% endif %}">
+                All Content
+            </a>
+            
+            <!-- MOVIES ONLY BUTTON -->
+            <!-- Filters to show only movies (no TV or cartoons) -->
+            <a href="{{ url_for('main.movies', type='movie') }}" 
+               class="filter-btn {% if media_type == 'movie' %}active{% endif %}">
+                <i class="fas fa-film"></i> Movies
+            </a>
+            
+            <!-- TV SHOWS BUTTON -->
+            <!-- Filters to show only TV/series content -->
+            <a href="{{ url_for('main.movies', type='tv') }}" 
+               class="filter-btn {% if media_type == 'tv' %}active{% endif %}">
+                <i class="fas fa-tv"></i> TV Shows
+            </a>
+            
+            <!-- CARTOONS BUTTON -->
+            <!-- Filters to show only animated/cartoon content -->
+            <a href="{{ url_for('main.movies', type='cartoon') }}" 
+               class="filter-btn {% if media_type == 'cartoon' %}active{% endif %}">
+                <i class="fas fa-star"></i> Cartoons
+            </a>
+        </div>
+        <!-- Sort controls: field and order -->
+        <form method="get" action="{{ url_for('main.movies') }}" class="sort-form" style="display:inline-block;margin-left:1rem;">
+            <input type="hidden" name="type" value="{{ media_type|default('all') }}">
+            <input type="hidden" name="page" value="1">
+            <label for="sort">Sort:</label>
+            <select name="sort" id="sort">
+                <option value="popularity" {% if sort_field|default('popularity') == 'popularity' %}selected{% endif %}>Popularity</option>
+                <option value="rating" {% if sort_field|default('popularity') == 'rating' %}selected{% endif %}>Rating</option>
+                <option value="release_date" {% if sort_field|default('popularity') == 'release_date' %}selected{% endif %}>Release Date</option>
+                <option value="title" {% if sort_field|default('popularity') == 'title' %}selected{% endif %}>Title</option>
+            </select>
+            <select name="order" id="order">
+                <option value="desc" {% if sort_order|default('desc') == 'desc' %}selected{% endif %}>Desc</option>
+                <option value="asc" {% if sort_order|default('desc') == 'asc' %}selected{% endif %}>Asc</option>
+            </select>
+            <button type="submit" class="btn-small">Apply</button>
+        </form>
+    </div>
+
+    <!-- ========== CONTENT GRID ========== -->
+    <!-- Displays movies/TV shows in responsive grid (multiple columns) -->
+    <div class="movies-grid">
+        <!-- Loop through all movies/shows in current page -->
+        {% for movie in movies %}
+        <!-- CLICKABLE MOVIE CARD -->
+        <!-- Entire card is clickable and navigates to detail page -->
+        <a href="{{ url_for('main.movie_details', movie_id=movie.id, type=movie.get('media_type','movie')) }}" class="movie-card-link">
+            <div class="movie-card">
+                <!-- POSTER IMAGE -->
+                {% if movie.poster_path %}
+                <img src="{{ get_poster_url(movie.poster_path) }}" alt="{{ movie.title }}" class="movie-card-img">
+                {% else %}
+                <div class="movie-card-img placeholder">
+                    <i class="fas fa-film"></i>
+                </div>
+                {% endif %}
+                
+                <!-- CARD INFO SECTION -->
+                <div class="movie-card-info">
+                    <!-- TITLE -->
+                    <h4>{{ movie.title }}</h4>
+                    
+                    <!-- METADATA (Rating and Year) -->
+                    <div class="movie-card-meta">
+                        <span class="year">{{ movie.release_date[:4] if movie.release_date else (movie.first_air_date[:4] if movie.get('first_air_date') else 'N/A') }}</span>
+                    </div>
+                    
+                    <!-- USER'S RATING (if logged in and has rated) -->
+                    {% set ur = get_user_rating(movie.id, movie.get('media_type','movie')) %}
+                    {% if current_user.is_authenticated and ur %}
+                    <div class="user-rating-badge">
+                        <i class="fas fa-star"></i> You rated: {{ ur }}/5
+                    </div>
+                    {% endif %}
+                    
+                    <!-- COMMUNITY AVERAGE RATING -->
+                    {% set avg = get_average_rating(movie.id, movie.get('media_type','movie')) %}
+                    {% if avg %}
+                    <div class="community-rating-small">
+                        <span>Community: </span>
+                        {% for i in range(1, 6) %}
+                        <i class="fas fa-star {% if i <= avg|round(0, 'floor')|int %}filled{% endif %} {% if i == avg|round(0, 'floor')|int + 1 and avg % 1 >= 0.5 %}half{% endif %}"></i>
+                        {% endfor %}
+                        <span class="rating-value">{{ avg }}/5 ({{ get_rating_count(movie.id, movie.get('media_type','movie')) }})</span>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- PLOT OVERVIEW -->
+                    <p class="overview">{{ movie.overview[:100] }}{% if movie.overview|length > 100 %}...{% endif %}</p>
+                    
+                    <!-- ACTION BUTTONS -->
+                    <div class="movie-card-actions" onclick="event.stopPropagation();">
+                        <span class="view-details-hint">Click card to view details</span>
+                        {% if current_user.is_authenticated %}
+                        <form action="{{ url_for('main.add_to_watchlist') }}" method="POST" style="display: inline;">
+                            <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                            <input type="hidden" name="movie_title" value="{{ movie.title }}">
+                            <input type="hidden" name="poster_path" value="{{ movie.poster_path }}">
+                            <input type="hidden" name="media_type" value="{{ movie.get('media_type','movie') }}">
+                            <button type="submit" class="btn-watchlist">
+                                <i class="fas fa-plus"></i> Watchlist
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+
+    <!-- ========== PAGINATION SECTION ========== -->
+    <!-- Navigation for browsing multiple pages of results -->
+    <!-- Only shown if more than one page exists -->
+    <!-- Hidden when searching (only for browse view) -->
+    </div>
+
+    <!-- Pagination (hidden during search results) -->
+        <!-- PREVIOUS PAGE BUTTON -->
+        <!-- Only shown if not on first page -->
+    {% if total_pages > 1 and not query %}
+        <!-- Link to previous page -->
+    <div class="pagination">
+        {% if current_page > 1 %}
+        <a href="{{ url_for('main.movies', page=current_page-1, type=media_type|default('all'), sort=sort_field|default('popularity'), order=sort_order|default('desc')) }}" class="page-link">
+            <i class="fas fa-chevron-left"></i> Previous
+        </a>
+        <!-- PAGE INFO -->
+        <!-- Shows "Page X of Y" format -->
+        {% endif %}
+        
+        <!-- NEXT PAGE BUTTON -->
+        <!-- Only shown if not on last page -->
+        <span class="page-info">Page {{ current_page }} of {{ total_pages }}</span>
+        <!-- Link to next page -->
+        
+        {% if current_page < total_pages %}
+        <a href="{{ url_for('main.movies', page=current_page+1, type=media_type|default('all'), sort=sort_field|default('popularity'), order=sort_order|default('desc')) }}" class="page-link">
+            Next <i class="fas fa-chevron-right"></i>
+        </a>
+        {% endif %}
+
+<!-- END MOVIES BROWSE TEMPLATE -->
+    </div>
+    {% endif %}
+{% endblock %}

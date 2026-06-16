@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{# WATCHLIST TEMPLATE - Shows movies the user saved to watch later #}
+{% block title %}My Watchlist - MovieHub{% endblock %}
+
+{% block content %}
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <h1>My Watchlist</h1>
+    <!-- Short description under header -->
+    <p>Movies you've saved to watch later</p>
+</div>
+
+<!-- IF WATCHLIST HAS ITEMS -->
+{% if watchlist %}
+<!-- Grid layout for watchlist cards -->
+<div class="watchlist-grid">
+    <!-- Loop through each saved item in the user's watchlist -->
+    {% for item in watchlist %}
+    <div class="watchlist-card">
+        <!-- POSTER IMAGE OR PLACEHOLDER -->
+        {% if item.poster_path %}
+        <img src="{{ get_poster_url(item.poster_path) }}" alt="{{ item.movie_title }}" class="watchlist-poster">
+        {% else %}
+        <div class="watchlist-poster placeholder">
+            <i class="fas fa-film"></i>
+        </div>
+        {% endif %}
+        
+        <!-- INFO + ACTIONS -->
+        <div class="watchlist-info">
+            <!-- Movie title -->
+            <h4>{{ item.movie_title }}</h4>
+            <!-- Date when it was added to watchlist -->
+            <p class="added-date">Added {{ item.created_at.strftime('%b %d, %Y') }}</p>
+            
+            <div class="watchlist-actions">
+                <!-- View details button (links to movie detail page) -->
+                <a href="{{ url_for('main.movie_details', movie_id=item.movie_id, type=item.media_type or 'movie') }}" class="btn-view">
+                    <i class="fas fa-eye"></i> View Details
+                </a>
+                
+                <!-- Remove from watchlist form -->
+                <form action="{{ url_for('main.remove_from_watchlist', movie_id=item.movie_id) }}" method="POST" 
+                      onsubmit="return confirm('Remove from watchlist?');">
+                    <input type="hidden" name="media_type" value="{{ item.media_type | default('movie') }}">
+                    <button type="submit" class="btn-remove">
+                        <i class="fas fa-trash"></i> Remove
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- EMPTY STATE: No watchlist items -->
+{% else %}
+<div class="empty-watchlist">
+    <i class="fas fa-bookmark"></i>
+    <h3>Your watchlist is empty</h3>
+    <p>Movies added to your watchlist will be displayed here</p>
+    <a href="{{ url_for('main.movies') }}" class="btn-primary">
+        <i class="fas fa-film"></i> Browse Movies
+    </a>
+</div>
+{% endif %}
+{% endblock %}

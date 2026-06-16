@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{# 500 ERROR PAGE - Server-side error notification #}
+{% block title %}Server Error{% endblock %}
+
+{% block content %}
+<!-- Large, friendly message when the server fails to process a request -->
+<div class="error-container">
+    <h1>500</h1>
+    <h2>Internal Server Error</h2>
+    <p>Something went wrong on our end. Please try again later.</p>
+    <!-- Suggest returning to the home page while issue is resolved -->
+    <a href="{{ url_for('main.index') }}" class="btn-primary">Go Home</a>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+<!-- LOGIN PAGE TEMPLATE -->
+<!-- User can enter their email or username and password to access their account -->
+{% extends "base.html" %}
+
+<!-- Set browser tab title for this page -->
+{% block title %}Sign In - MovieHub{% endblock %}
+
+{% block content %}
+<!-- Auth Container: Centers the login box on the page -->
+<div class="auth-container">
+    <!-- Auth Box: The actual login form box -->
+    <div class="auth-box">
+        <!-- Page Title -->
+        <h2 class="auth-title">Sign In</h2>
+        
+        <!-- DISPLAY ERROR/SUCCESS MESSAGES -->
+        <!-- If server sends messages (e.g., "Invalid password"), display them here -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <!-- Alert box showing the message (styled based on category) -->
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+           <!-- LOGIN FORM -->
+           <!-- Form sends data to the login route. The actual form below uses the
+               correct blueprint-qualified endpoint url_for('auth.login'). -->
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+            <!-- Email or Username Input -->
+            <div class="form-group">
+                <!-- Label: describes what user should enter -->
+                <label for="identifier">Email or Username</label>
+                <!-- Text input field -->
+                <!-- name="identifier" = this value is sent to server as 'identifier' -->
+                <!-- required = user MUST fill this before submitting -->
+                <!-- placeholder = gray hint text shown in empty box -->
+                <input type="text" id="identifier" name="identifier" required 
+                       placeholder="Enter your email or username">
+            </div>
+            
+            <!-- Password Input -->
+            <div class="form-group">
+                <label for="password">Password</label>
+                <!-- type="password" = hides typed characters with dots (security) -->
+                <input type="password" id="password" name="password" required 
+                       placeholder="Enter your password">
+            </div>
+            
+            <!-- Submit Button -->
+            <!-- When clicked, sends form data to the server -->
+            <button type="submit" class="btn-auth">Sign In</button>
+        </form>
+        
+        <!-- DIVIDER -->
+        <!-- Visual separator between login and alternative options -->
+        <div class="auth-divider">
+            <span>or</span>
+        </div>
+        
+        <!-- FOOTER LINKS -->
+        <!-- Links to other authentication options -->
+        <div class="auth-footer">
+            <!-- Link to register page if user doesn't have account -->
+            <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+            <!-- Link to guest login for quick browsing without account -->
+            <p>Want to browse without account? <a href="{{ url_for('auth.guest_login') }}">Join as Guest</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

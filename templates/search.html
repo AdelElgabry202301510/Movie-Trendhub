@@ -1,0 +1,138 @@
+<!-- SEARCH RESULTS TEMPLATE -->
+<!-- Displays movies/TV shows matching user's search query -->
+{% extends "base.html" %}
+
+<!-- PAGE TITLE -->
+<!-- Shows in browser tab -->
+{% block title %}Search Results{% endblock %}
+
+<!-- PAGE CONTENT -->
+{% block content %}
+    <!-- PAGE HEADER -->
+    <!-- Shows what user searched for and number of results -->
+    <div class="page-header">
+        <h1>Search Results</h1>
+        <!-- {{ total_results }} - number returned by search, {{ query }} - what user typed -->
+        <p>Found {{ total_results }} results for "{{ query }}"</p>
+    </div>
+
+    <!-- RESULTS DISPLAY SECTION -->
+    <!-- Checks if any search results returned -->
+    {% if results %}
+    <!-- GRID LAYOUT -->
+    <!-- Displays results in responsive grid (multiple columns) -->
+    <div class="movies-grid">
+        {% for movie in results %}
+        <!-- MOVIE CARD -->
+        <div class="movie-card">
+            <!-- POSTER IMAGE -->
+            {% if movie.poster_path %}
+            <!-- Full-size poster if available from TMDB -->
+            <img src="{{ get_poster_url(movie.poster_path) }}" alt="{{ movie.title }}" class="movie-card-img">
+            {% else %}
+            <!-- Placeholder (film icon) if no poster -->
+            <div class="movie-card-img placeholder">
+                <i class="fas fa-film"></i>
+            </div>
+            {% endif %}
+            
+            <!-- CARD INFO SECTION -->
+            <div class="movie-card-info">
+                <!-- TITLE -->
+                <h4>{{ movie.title }}</h4>
+                
+                <!-- METADATA (Rating and Year) -->
+                <div class="movie-card-meta">
+                    <!-- Release year (first 4 characters of release_date) -->
+                    <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                </div>
+                
+                <!-- USER'S PREVIOUS RATING (if logged in and rated) -->
+                <!-- user_ratings is a dict mapping movie_id -> user's rating (1-5) -->
+                {% set ur = get_user_rating(movie.id, movie.get('media_type','movie')) %}
+                {% if current_user.is_authenticated and ur %}
+                <!-- Show badge indicating user's rating -->
+                <div class="user-rating-badge">
+                    <i class="fas fa-star"></i> You rated: {{ ur }}/5
+                </div>
+                {% endif %}
+                
+                <!-- OVERVIEW/DESCRIPTION -->
+                <!-- Show first 100 characters of plot description -->
+                <!-- checks if text is longer than 100 chars -->
+                <p class="overview">{{ movie.overview[:100] }}{% if movie.overview|length > 100 %}...{% endif %}</p>
+                
+                <!-- ACTION BUTTONS -->
+                <div class="movie-card-actions">
+                    <!-- VIEW DETAILS BUTTON -->
+                    <!-- Links to full movie details page -->
+                    <a href="{{ url_for('main.movie_details', movie_id=movie.id, type=movie.get('media_type','movie')) }}" class="btn-view">View Details</a>
+                    
+                    <!-- ADD TO WATCHLIST BUTTON (only if logged in) -->
+                    {% if current_user.is_authenticated %}
+                    <!-- Form submits to /add_to_watchlist route -->
+                    <form action="{{ url_for('main.add_to_watchlist') }}" method="POST" style="display: inline;">
+                        <!-- Hidden inputs - data sent to server without showing to user -->
+                        <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                        <input type="hidden" name="movie_title" value="{{ movie.title }}">
+                        <input type="hidden" name="poster_path" value="{{ movie.poster_path }}">
+                        <input type="hidden" name="media_type" value="{{ movie.get('media_type','movie') }}">
+                        <!-- Submit button -->
+                        <button type="submit" class="btn-watchlist">
+                            <i class="fas fa-plus"></i> Watchlist
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+
+    <!-- PAGINATION SECTION -->
+    <!-- Allows navigating between pages of results -->
+    <!-- Only shown if search returned multiple pages -->
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        <!-- PREVIOUS PAGE BUTTON -->
+        <!-- Only shown if not on first page -->
+        {% if current_page > 1 %}
+        <!-- Link to previous page (current_page - 1) -->
+        <a href="{{ url_for('main.search', q=query, page=current_page-1) }}" class="page-link">
+            <i class="fas fa-chevron-left"></i> Previous
+        </a>
+        {% endif %}
+        
+        <!-- PAGE INFO TEXT -->
+        <!-- Shows "Page X of Y" format -->
+        <span class="page-info">Page {{ current_page }} of {{ total_pages }}</span>
+        
+        <!-- NEXT PAGE BUTTON -->
+        <!-- Only shown if not on last page -->
+        {% if current_page < total_pages %}
+        <!-- Link to next page (current_page + 1) -->
+        <a href="{{ url_for('main.search', q=query, page=current_page+1) }}" class="page-link">
+            Next <i class="fas fa-chevron-right"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- NO RESULTS STATE -->
+    <!-- Shown if search returned zero results -->
+    {% else %}
+    <div class="no-results">
+        <!-- Search icon -->
+        <i class="fas fa-search"></i>
+        <!-- Heading -->
+        <h3>No results found for "{{ query }}"</h3>
+        <!-- Help text -->
+        <p>Try searching for something else</p>
+        <!-- Call-to-action button -->
+        <a href="{{ url_for('main.movies') }}" class="btn-primary">Browse All Movies</a>
+    </div>
+    {% endif %}
+
+<!-- END SEARCH TEMPLATE -->
+{% endblock %}

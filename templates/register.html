@@ -1,0 +1,108 @@
+<!-- REGISTRATION PAGE TEMPLATE -->
+<!-- New users create an account by entering username, email, and password -->
+{% extends "base.html" %}
+
+<!-- Set browser tab title -->
+{% block title %}Register - MovieHub{% endblock %}
+
+{% block content %}
+<!-- Auth Container: Centered on page -->
+<div class="auth-container">
+    <!-- Auth Box: The registration form -->
+    <div class="auth-box">
+        <!-- Page Title -->
+        <h2 class="auth-title">Register</h2>
+        
+        <!-- DISPLAY ERROR/SUCCESS MESSAGES -->
+        <!-- Shows errors like "Username already taken" or "Password too short" -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <!-- Colored alert box based on message type -->
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- REGISTRATION FORM -->
+        <!-- 
+        Form sends data to /register route
+        method="POST" = secure submission
+        action="{{ url_for('auth.register') }}" = generate register URL
+        -->
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+            
+            <!-- Username Input -->
+            <div class="form-group">
+                <label for="username">Username</label>
+                <!-- 
+                name="username" = sent to server as 'username'
+                Server validates: min 3 characters, must be unique
+                -->
+                <input type="text" id="username" name="username" required 
+                       placeholder="Choose a username (min 3 characters)">
+            </div>
+            
+            <!-- Email Input -->
+            <div class="form-group">
+                <label for="email">Email</label>
+                <!-- 
+                type="email" = browser validates email format
+                Server checks: must be unique, valid format
+                -->
+                <input type="email" id="email" name="email" required 
+                       placeholder="Enter your email">
+            </div>
+            
+            <!-- Password Input -->
+            <div class="form-group">
+                <label for="password">Create Password</label>
+                <!-- 
+                type="password" = hides characters (security)
+                Server validates: min 6 characters
+                -->
+                <input type="password" id="password" name="password" required 
+                       placeholder="Create a password (min 6 characters)">
+            </div>
+            
+            <!-- Confirm Password Input -->
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <!-- 
+                Server checks: matches password field
+                Ensures user typed password correctly
+                -->
+                <input type="password" id="confirm_password" name="confirm_password" required 
+                       placeholder="Confirm your password">
+            </div>
+            
+                <!-- Admin Access Code Input (Optional) -->
+                <div class="form-group">
+                    <label for="admin_code">Admin Access Code (Optional)</label>
+                    <!-- 
+                    If user enters the correct admin code, they will be created as an admin
+                    Leave blank for regular user account
+                    -->
+                    <input type="password" id="admin_code" name="admin_code" 
+                           placeholder="Enter admin access code to create admin account (optional)">
+                </div>
+            
+            <!-- Submit Button - Creates the account -->
+            <button type="submit" class="btn-auth">Register</button>
+        </form>
+        
+        <!-- DIVIDER -->
+        <div class="auth-divider">
+            <span>or</span>
+        </div>
+        
+        <!-- FOOTER LINKS -->
+        <div class="auth-footer">
+            <!-- Link to login if already have account -->
+            <p>Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+            <!-- Link to guest browsing -->
+            <p>Want to browse without account? <a href="{{ url_for('auth.guest_login') }}">Join as Guest</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
