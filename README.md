@@ -35,48 +35,51 @@ Built for both regular users and admins, Movie Trendhub includes guest login, us
 ## 📁 Repository Structure
 
 ```
-app.py
-config.py
-requirements.txt
-README.md
-LICENSE
-CONTRIBUTING.md
-.github/
-  workflows/python-app.yml
-controllers/
-  auth.py
-  main.py
-  __init__.py
-extensions.py
-models/
-  base.py
-  registry.py
-  user.py
-  watchlist.py
-  rating.py
-repository/
-  user_repository.py
-  watchlist_repository.py
-  rating_repository.py
-db/
-  singleton.py
-instance/
-  database.db  # generated on first run
-static/
-  style.css
-templates/
-  base.html
-  index.html
-  movies.html
-  details.html
-  login.html
-  register.html
-  profile.html
-  watchlist.html
-  ratings.html
-  admin.html
-  404.html
-  500.html
+Movie Trendhub/
+├── app.py
+├── config.py
+├── extensions.py
+├── create_admin.py
+├── requirements.txt
+├── README.md
+├── LICENSE
+├── CONTRIBUTING.md
+├── .github/
+│   └── workflows/
+│       └── python-app.yml
+├── controllers/
+│   ├── __init__.py
+│   ├── auth.py
+│   └── main.py
+├── models/
+│   ├── base.py
+│   ├── registry.py
+│   ├── user.py
+│   ├── watchlist.py
+│   └── rating.py
+├── repository/
+│   ├── user_repository.py
+│   ├── watchlist_repository.py
+│   └── rating_repository.py
+├── db/
+│   └── singleton.py
+├── instance/
+│   └── database.db  # generated on first run
+├── static/
+│   └── style.css
+└── templates/
+    ├── base.html
+    ├── index.html
+    ├── movies.html
+    ├── details.html
+    ├── login.html
+    ├── register.html
+    ├── profile.html
+    ├── watchlist.html
+    ├── ratings.html
+    ├── admin.html
+    ├── 404.html
+    └── 500.html
 ```
 
 ---
