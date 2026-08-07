@@ -10,7 +10,6 @@ __pycache__/
 *.spec
 
 # Virtual environments
-.env
 .venv/
 venv/
 ENV/

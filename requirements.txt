@@ -4,3 +4,4 @@ python-dotenv==1.0.0
 Flask-SQLAlchemy==3.0.5
 Flask-Login==0.6.2
 Werkzeug==2.3.7
+gunicorn==22.1.0

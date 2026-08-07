@@ -26,6 +26,7 @@ from models.registry import User, Watchlist, Rating
 def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
+    config_object.validate()
 
     # Initialize database (singleton defined in models.__init__)
     database.init_app(app)
